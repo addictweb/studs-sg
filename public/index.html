@@ -59,6 +59,9 @@
     "STUDS.SG"
    ],
    "url": "https://studs.sg/",
+   "sameAs": [
+    "https://www.instagram.com/studs_hq/"
+   ],
    "description": "A group of Singapore men who take on endurance races to raise money for charity. In 2025 they raised US$114,454 for Caring for Cambodia. Now they are raising money for Lao Friends Hospital for Children.",
    "sport": "Triathlon",
    "foundingDate": "2025",
@@ -468,6 +471,46 @@ p { text-wrap: pretty; }
   .share-buttons { display: flex; flex-wrap: wrap; }
 }
 
+/* Instagram: the latest posts in a strip that scrolls sideways. The script fills it from /instagram.json and
+   shows the section only when there are posts. Every picture keeps its own shape at one height, so nobody is
+   cropped. The strip starts in line with the page and runs off the right edge, which shows there is more. */
+.insta { padding-block: 72px 8px; }
+.insta-head { display: grid; gap: 12px; }
+.insta-title { font-weight: 900; text-transform: uppercase; font-size: clamp(2.5rem, 12vw, 4.5rem); line-height: .9; letter-spacing: -.01em; }
+.insta-handle { font-size: 1.0625rem; font-weight: 700; }
+.insta-handle a { color: var(--paper); text-underline-offset: 4px; }
+.insta-nav { display: none; }
+.insta-list {
+  --insta-start: max(var(--edge-l), calc((100% - var(--max)) / 2 + var(--edge-l)));
+  display: flex; gap: 10px; margin: 28px 0 0; padding: 0 var(--edge-r) 4px var(--insta-start); list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline-start: var(--insta-start);
+  scrollbar-width: none;
+}
+.insta-list::-webkit-scrollbar { display: none; }
+.insta-item { flex: none; height: clamp(220px, 64vw, 320px); aspect-ratio: var(--a, 1); scroll-snap-align: start; }
+.insta-item a { position: relative; display: block; width: 100%; height: 100%; background: #13244A; }
+.insta-item a:focus-visible { outline-offset: -3px; }
+.insta-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Videos carry a play mark, so it is clear the link opens a video */
+.insta-item.is-video a::before { content: ""; position: absolute; top: 0; right: 0; width: 40px; height: 40px; background: var(--navy); }
+.insta-item.is-video a::after { content: ""; position: absolute; top: 13px; right: 13px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent var(--paper); }
+.insta-step { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid rgba(243, 245, 246, .6); background: transparent; color: var(--paper); cursor: pointer; }
+.insta-step:hover { border-color: var(--paper); }
+.insta-step:disabled { opacity: .3; cursor: default; }
+.insta-step svg { display: block; width: 20px; height: 20px; }
+@media (min-width: 960px) {
+  .insta { padding-block: 120px 16px; }
+  .insta-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gap); align-items: end; }
+  .insta-title { font-size: clamp(4rem, calc(var(--vu) * 6.4), 6.5rem); }
+  .insta-handle { grid-column: 1; }
+  .insta-list { gap: 14px; margin-top: 40px; }
+  .insta-item { height: clamp(300px, calc(var(--vu) * 25), 360px); }
+}
+/* Arrow buttons for mouse users; phones swipe */
+@media (min-width: 960px) and (hover: hover) {
+  .insta-nav { display: flex; gap: 10px; grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+}
+
 /* Footer */
 .site-footer { position: relative; padding-block: 56px calc(44px + env(safe-area-inset-bottom)); color: var(--mist); font-size: .9375rem; }
 .footer-grid { display: grid; gap: 24px; }
@@ -507,14 +550,17 @@ p { text-wrap: pretty; }
 /* ---------- Motion layout. Only applies once the script has switched it on (not for reduced motion). */
 .motion .tone.blend { background-color: transparent; }
 
-/* Hero: pinned while the photo opens out to the full screen, then fades to navy as the STUDS section rises */
+/* Hero: pinned while the photo opens out to the full screen, then fades to navy as the STUDS section rises.
+   The STUDS section starts at the foot of the first screen, so its letters arrive as the photo fades
+   (the script holds them invisible until then) and no empty navy screen comes between the two.
+   Until the photo has faded the script makes the section see-through, so the photo stays whole behind it. */
 .motion .hero { height: calc(100vh + var(--hero-travel)); height: calc(100lvh + var(--hero-travel)); }
 .motion .hero-pin { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .motion .hero-slot { position: static; }
 .motion .hero-photo img { object-fit: fill; object-position: 0 0; transform-origin: 0 0; }
 .motion .hero-copy { position: relative; z-index: 2; }
 .motion .hero-wash { display: block; position: absolute; z-index: 3; inset: 0; background: var(--navy); opacity: 0; pointer-events: none; }
-.motion .challenge { position: relative; z-index: 2; margin-top: calc(var(--hero-travel) * -.42); }
+.motion .challenge { position: relative; z-index: 2; margin-top: calc(var(--hero-travel) * -1); }
 @media (min-width: 960px) {
 }
 
@@ -727,6 +773,20 @@ html.lenis { scroll-behavior: auto; }
       </div>
     </div>
   </section>
+
+  <!-- INSTAGRAM: the latest posts. The script fills the list from /instagram.json (netlify/functions/instagram.mjs)
+       and shows the section only when there are posts to show. -->
+  <section class="insta on-dark" id="instagram" aria-labelledby="insta-title" hidden>
+    <div class="wrap insta-head">
+      <h2 class="insta-title" id="insta-title">Follow along.</h2>
+      <p class="insta-handle"><a href="https://www.instagram.com/studs_hq/">@studs_hq on Instagram</a></p>
+      <div class="insta-nav">
+        <button class="insta-step" type="button" data-step="-1" aria-controls="insta-list" aria-label="Newer posts"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 3.5 6 10l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button class="insta-step" type="button" data-step="1" aria-controls="insta-list" aria-label="Older posts"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 3.5 14 10l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+    </div>
+    <ul class="insta-list" id="insta-list"></ul>
+  </section>
 </main>
 
 <footer class="site-footer on-dark">
@@ -735,6 +795,7 @@ html.lenis { scroll-behavior: auto; }
       <a class="wordmark" href="#top" aria-label="STUDS.SG, back to top">STUDS<span class="dot">.</span>SG</a>
       <p>Support Through United Dad Strength</p>
       <p><a href="about.html">About STUDS</a></p>
+      <p><a href="https://www.instagram.com/studs_hq/">Instagram</a></p>
     </div>
     <div class="footer-meta">
       <h2 class="footer-head">Thanks to our sponsors</h2>
@@ -894,7 +955,7 @@ html.lenis { scroll-behavior: auto; }
   var causeFrame = $(".cause-photo"), causeImg = causeFrame.querySelector("img");
 
   var challengeSec = document.getElementById("challenge");
-  var acroTitle = $(".acro"), acroRest = $$(".acro-rest"), acroNote = $(".acro-note");
+  var challengeSec = document.getElementById("challenge"), acroTitle = $(".acro"), acroRest = $$(".acro-rest"), acroNote = $(".acro-note");
   var cols = $$(".wall-col"), COL_SPEED = [0.3, -0.16, 0.46];
   var walls = $$(".wall").map(function (w) {
     return { el: w, cols: $$(".wall-col", w), items: $$(".wall-item", w).map(function (it) { return { el: it, home: it.parentNode }; }) };
@@ -1041,6 +1102,12 @@ html.lenis { scroll-behavior: auto; }
       put(heroActions, "visibility", q >= 1 ? "hidden" : "visible");
       put(heroWash, "opacity", smooth(clamp01((p - 0.4) / 0.28)).toFixed(3));
     }
+    /* The STUDS letters come up through the photo as it fades to navy, and their section stays see-through
+       until then, so the photo is whole behind it. This runs on every frame, so a fast flick past the top
+       never leaves the letters invisible. */
+    var hp = (s - H.top) / H.travel;
+    put(acroTitle, "opacity", smooth(clamp01((hp - 0.48) / 0.22)).toFixed(3));
+    put(challengeSec, "backgroundColor", hp < 0.7 ? "transparent" : "");
 
     /* Hospital: the heading sharpens into view, facts slide in, the photo opens and settles.
        No upper limit, so a fast flick past the section still leaves everything in its finished state. */
@@ -1060,10 +1127,11 @@ html.lenis { scroll-behavior: auto; }
     }
 
     /* Acronym: as the heading arrives, every letter opens into its word at once,
-       then the line about Busselton comes into focus */
+       then the line about Busselton comes into focus. No upper limit, so a fast flick past
+       the section still leaves the words open. */
     var A = G.acro;
-    if (s + vh > A.top - 100 && s < A.note + vh) {
-      var ew = easeInOut(clamp01((s + vh * 0.8 - A.top) / (vh * 0.35)));
+    if (s + vh > A.top - 100) {
+      var ew = easeInOut(clamp01((s + vh * 0.7 - A.top) / (vh * 0.35)));
       acroRest.forEach(function (rest) {
         put(rest, "clipPath", ew >= 1 ? "none" : "inset(-0.2em " + ((1 - ew) * 100).toFixed(2) + "% -0.2em 0)");
         put(rest.firstElementChild, "transform", "translate3d(" + (-(1 - ew) * 100).toFixed(2) + "%,0,0)");
@@ -1290,6 +1358,56 @@ html.lenis { scroll-behavior: auto; }
     }
     setTimeout(next, 600);
   });
+  /* ---------- Instagram.
+     The latest posts come from /instagram.json, which netlify/functions/instagram.mjs serves from the Behold feed.
+     The section stays hidden unless there are posts. Each picture keeps its own shape, so nobody is cropped. */
+  var insta = document.getElementById("instagram");
+  if (insta && window.fetch) {
+    window.addEventListener("load", function () {
+      fetch("/instagram.json", { headers: { accept: "application/json" } })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) { if (data && data.posts) showInsta(data.posts); })
+        .catch(function () {});
+    });
+  }
+  function showInsta(posts) {
+    var list = document.getElementById("insta-list");
+    posts.forEach(function (post) {
+      var ims = post && post.images;
+      if (!ims || !ims.length || !/^https:\/\/(www\.)?instagram\.com\//.test(post.url)) return;
+      var big = ims[ims.length - 1], a = big.w / big.h;
+      if (!(a > 0.3 && a < 3)) return;
+      var item = document.createElement("li"), link = document.createElement("a"), img = document.createElement("img");
+      item.className = "insta-item" + (post.video ? " is-video" : "");
+      item.style.setProperty("--a", a.toFixed(4));
+      link.href = post.url;
+      link.setAttribute("aria-label", (post.video ? "Video" : "Post") + " on Instagram" + (post.text ? ": " + post.text : ""));
+      img.alt = ""; img.width = big.w; img.height = big.h; img.loading = "lazy"; img.decoding = "async";
+      img.sizes = "(min-width: 960px) " + Math.round(360 * a) + "px, " + (64 * a).toFixed(1) + "vw";
+      img.srcset = ims.map(function (im) { return im.src + " " + im.w + "w"; }).join(", ");
+      img.src = ims[Math.min(1, ims.length - 1)].src;
+      link.appendChild(img); item.appendChild(link); list.appendChild(item);
+    });
+    if (!list.children.length) return;
+    insta.hidden = false;
+    var nav = insta.querySelector(".insta-nav"), steps = $$(".insta-step", insta);
+    function ends() {
+      var room = list.scrollWidth - list.clientWidth;
+      nav.hidden = room < 4;
+      steps[0].disabled = list.scrollLeft < 4;
+      steps[1].disabled = list.scrollLeft > room - 4;
+    }
+    steps.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        list.scrollBy({ left: +btn.getAttribute("data-step") * list.clientWidth * 0.8, behavior: reduce.matches ? "auto" : "smooth" });
+      });
+    });
+    list.addEventListener("scroll", ends, { passive: true });
+    window.addEventListener("resize", ends);
+    ends();
+    remeasure();
+  }
+
   listen(reduce, setMode);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
 })();

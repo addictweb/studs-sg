@@ -27,6 +27,8 @@ STUDS (Support Through United Dad Strength) is a group of Singapore men who race
 AGENTS.md              this guide (CLAUDE.md points here)
 README.txt             the short guide for people
 netlify.toml           Netlify settings: publish the public folder exactly as written
+netlify/functions/instagram.mjs
+                       serves /instagram.json, the latest Instagram posts for the "Follow along." strip (see below)
 tools/update_csp.py    refreshes the script hashes in public/_headers; run it after editing any script
 tools/check_layout.py  loads both pages at phone and desktop sizes and reports layout problems
 tools/photo.py         prepares a new wall photo (all four files) and prints the markup to paste
@@ -90,6 +92,19 @@ python3 tools/share_image.py hero-phuket-1400.jpg <new-name> "<caption line 1>" 
 
 Give it a new file name each time, because apps keep old previews. Then change `og:image` and `twitter:image` in both pages and the two `image` entries in the structured data of index.html, and delete the old file. Keep the caption free of anything that will go out of date.
 
+### The Instagram strip
+
+"Follow along.", between the donate section and the footer, shows the latest posts from @studs_hq (https://www.instagram.com/studs_hq/). It works like this:
+
+- Behold (behold.so) reads the account and publishes its posts as a JSON feed at an address like `https://feeds.behold.so/<id>`. Its free plan gives 6 posts, refreshed once a day, and 1,200 requests a month. Behold only connects professional Instagram accounts (Creator or Business), which is a free switch in Instagram's settings.
+- `netlify/functions/instagram.mjs` fetches that feed and serves a slimmed copy at `/instagram.json`. Netlify keeps each answer for an hour, so Behold sees about one request an hour however many people visit. The function passes on only links to instagram.com and pictures on Behold's image server, `behold.pictures`, which is also the only outside address the Content Security Policy in `_headers` allows for images.
+- The script in index.html (the "Instagram" part) loads `/instagram.json` after the page has loaded and builds the strip. The section stays hidden when there are no posts: no feed address, Behold down, or the month's requests used up. With JavaScript off it stays hidden too; the footer links to the Instagram page either way.
+- Each picture keeps its own shape at one height, so nobody is cropped. Videos carry a small play mark. Phones swipe the strip; desktops also get arrow buttons.
+
+To connect the feed, or to point it at another account: connect the account in Behold, add a JSON feed, copy its address into `FEED` at the top of `netlify/functions/instagram.mjs`, and push. If Behold ever serves pictures from another address, update both the `PICTURE` check in the function and `img-src` in `_headers`.
+
+A plain local server doesn't run the function, so the strip stays hidden when you check the site on your own machine. To see it, save a sample `public/instagram.json` in the shape the function returns, and delete it before you commit.
+
 ### Change some copy
 
 Edit the text inside the right section of index.html or about.html. Keep headlines short: the big headlines are sized to fill their lines.
@@ -123,10 +138,11 @@ Otherwise browsers block the script on the live site, and the page loses its mot
 
 ## How the main page works
 
-Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym, the training wall, then "Race days." with the family photo and the race wall), the cause (the hospital), "Recovery drinks.", the season totals, "Every penny helps." (donate and share), and the footer.
+Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym, the training wall, then "Race days." with the family photo and the race wall), the cause (the hospital), "Recovery drinks.", the season totals, "Every penny helps." (donate and share), "Follow along." (Instagram, hidden until there are posts), and the footer.
 
 - Motion: every movement follows the scroll position and runs in one animation loop (the "Motion" part of the second script). Visitors who ask their device for reduced motion get the same page without movement. With JavaScript off, they get a plain layout. The page's background colour fades from one section to the next.
 - The top of the page on phones: a phone held upright shows the whole top photo. Its lower half fades into the navy page and the headline sits over the fade, so there is no hard edge under the picture. The CSS works everything out from the size of the screen (`--fit` and `--slot`, explained in the comment above those rules). The script only keeps the fade on the photo's lower edge while the photo opens out, and thins it away so the full-screen photo is clear. Short or sideways screens keep the plain layout: no fade, and the headline under a cropped photo. Desktop has the photo beside the headline, with no fade.
+- From the top photo to the STUDS acronym: the photo opens out to the full screen and fades to navy while it is pinned. The STUDS section starts at the foot of the first screen (`.motion .challenge`, a negative margin of the whole `--hero-travel`), so its letters come up through the photo as it fades. Until the photo has faded, the script keeps the letters invisible and the section see-through, so the photo stays whole behind it. Then the letters open into their words.
 - Big type on wide screens: the layout stops getting wider at 1440px. Big type on desktop uses `calc(var(--vu) * N)`, where `--vu` is 1vw capped at 14.4px, so it stops growing at the same point. Never size big text in plain `vw`: on wide monitors it outgrows its column and runs into the next block. That bug has happened once already.
 - Photo walls (`.wall`): three `.wall-col` columns of `figure.wall-item`. The shape class on each figure sets the shape of its frame. On phones the script moves the third column's photos into the two columns shown (`arrangeWalls`). With motion on, the columns drift at different speeds and each photo opens from a slit.
 - Recovery drinks: two `.social-row` groups. Each figure carries `style="--a: …"` with its photo's width divided by its height, so every desktop row fills the width with each photo whole. On phones the rows turn into a two-column mosaic.
@@ -136,18 +152,18 @@ Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym,
 
 ## Checking a change
 
-1. Run `python3 tools/check_layout.py` (add `--all` to include Firefox and Safari's engine). It needs Playwright, and must end with "All clear."
+1. Run `python3 tools/check_layout.py` (add `--all` to include Firefox and Safari's engine). It needs Playwright, and must end with "All clear." It checks the Instagram strip only if a sample `public/instagram.json` is present (see The Instagram strip).
 2. Look at both pages on a real phone if you can.
 3. If you changed a script, make sure tools/update_csp.py has run and the page still moves as you scroll.
 
 ## Publishing
 
-- Netlify project: "studs-sg", site ID `c904b41a-d842-4734-82aa-f3e8372f083f`. Publish directory: `public`. No build command.
+- Netlify project: "studs-sg", site ID `c904b41a-d842-4734-82aa-f3e8372f083f`. Publish directory: `public`. No build command. Netlify packages the function in `netlify/functions` by itself on every deploy.
 - The address is https://studs.sg (www.studs.sg and studs-sg.netlify.app reach the same site). Netlify provides the security certificate and sends http visitors to https. Links that must be full addresses (canonical, link previews, structured data, sitemap.xml, robots.txt and llms.txt) use `https://studs.sg/`.
 - Don't make studscharity.com or studsfoundation.com the main address while the charity registration is pending.
 - The code is at https://github.com/addictweb/studs-sg. The Netlify project publishes its main branch, so a push to main changes the live site: ask the owner before pushing. Work on another branch if a change isn't ready.
 - Other people can edit by being added as collaborators on the GitHub repository; they never need the owner's Netlify login. On Netlify's free plan this only works while the repository stays public.
-- Without GitHub: drag the public folder onto the project's Deploys page in Netlify, or use the Netlify CLI: `netlify deploy --prod --dir public --site c904b41a-d842-4734-82aa-f3e8372f083f`.
+- Without GitHub: use the Netlify CLI from the repository folder, which includes the Instagram function: `netlify deploy --prod --dir public --site c904b41a-d842-4734-82aa-f3e8372f083f`. Dragging the public folder onto the project's Deploys page also works, but it leaves out the function, so the Instagram strip disappears until the next deploy from GitHub.
 - Afterwards, open the live site on a phone and a desktop and check that it loads and moves as you scroll.
 
 ## Decisions already made (don't undo them without asking)
@@ -167,4 +183,6 @@ Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym,
 - The link preview's caption names no upcoming race, so it does not go out of date.
 - On phones the foot of the top photo fades into the page, with the headline over it. The owner wanted the hard edge under the photo gone and chose the fade on 25 November 2026, over a version with the headline cut into the photo in two hard-edged colours. He knew it is a gradient and that it darkens people's legs. Keep it to this one place. Cutting the men out to stand in front of the letters was turned down, because it would mean editing the photo with an AI tool.
 - A phone held upright never crops the top photo at the sides. Before, tall phones cut off the people at each end, and small phones cut off heads and feet.
+- The owner asked on 30 November 2026 for less empty scrolling between the top photo and the STUDS letters. The letters now come up through the photo as it fades, instead of arriving from the foot of an empty navy screen.
+- The Instagram strip sits after the donate section, so it never comes between the totals and the ask. It uses Behold's free plan through the function, so the site needs no Instagram login or Meta developer app, and shows nothing when the feed is missing.
 - The child mortality figure is Friends Without A Border's: 1 in 25 children in rural Laos die before turning five. It replaced UNICEF's 1 in 34, so the site agrees with the hospital's own site and the GoFundMe page.
