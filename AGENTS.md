@@ -101,7 +101,9 @@ Give it a new file name each time, because apps keep old previews. Then change `
 - The script in index.html (the "Instagram" part) loads `/instagram.json` after the page has loaded and builds the strip. The section stays hidden when there are no posts: no feed address, Behold down, or the month's requests used up. With JavaScript off it stays hidden too; the footer links to the Instagram page either way.
 - Each picture keeps its own shape at one height, so nobody is cropped. Videos carry a small play mark. Phones swipe the strip; desktops also get arrow buttons.
 
-To connect the feed, or to point it at another account: connect the account in Behold, add a JSON feed, copy its address into `FEED` at the top of `netlify/functions/instagram.mjs`, and push. If Behold ever serves pictures from another address, update both the `PICTURE` check in the function and `img-src` in `_headers`.
+The feed is connected: it lives in the owner's Behold account, set up on 30 November 2026, and only he can change its settings. Anything posted to @studs_hq appears on the site within a day, so the site's photo rules apply to what goes on Instagram too.
+
+To connect a different feed, or to point it at another account: connect the account in Behold, add a JSON feed, copy its address into `FEED` at the top of `netlify/functions/instagram.mjs`, and push. If Behold ever serves pictures from another address, update both the `PICTURE` check in the function and `img-src` in `_headers`.
 
 A plain local server doesn't run the function, so the strip stays hidden when you check the site on your own machine. To see it, save a sample `public/instagram.json` in the shape the function returns, and delete it before you commit.
 

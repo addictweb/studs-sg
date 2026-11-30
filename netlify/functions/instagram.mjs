@@ -8,7 +8,7 @@
    To connect the feed, or to change it, paste its address (https://feeds.behold.so/...) into FEED below.
    With no address, or while Behold is unreachable, there are no posts and the page keeps the strip hidden. */
 
-const FEED = "";
+const FEED = "https://feeds.behold.so/J9jbO1yXXTIKhG8YXimX";
 const MAX_POSTS = 12;
 
 const PICTURE = /^https:\/\/([a-z0-9-]+\.)*behold\.pictures\//i;
@@ -55,12 +55,24 @@ function slim(post) {
     .map((s) => ({ src: s.mediaUrl, w: Math.round(s.width), h: Math.round(s.height) }))
     .filter((im) => !seen.has(im.w) && seen.add(im.w));
   if (!images.length) return null;
-  const text = String(post.altText || post.prunedCaption || "").replace(/\s+/g, " ").trim();
+  const text = label(post.altText || post.prunedCaption || "");
   return {
     url: post.permalink,
     video: post.mediaType === "VIDEO",
     date: post.timestamp || "",
-    text: text.length > 160 ? text.slice(0, 157).trimEnd() + "…" : text,
+    text,
     images,
   };
+}
+
+/* What a screen reader says for each post: the first line of the alt text or caption, without emoji,
+   at most 120 characters */
+function label(raw) {
+  const lines = String(raw)
+    .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]/gu, "")
+    .split(/\n+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line.length > 2);
+  const first = lines[0] || "";
+  return first.length > 120 ? first.slice(0, 117).trimEnd() + "…" : first;
 }
