@@ -47,7 +47,7 @@ public/                everything the site serves
 ## Facts on the pages (change them everywhere at once)
 
 - Season 1: US$114,454 raised for Caring for Cambodia.
-- Season 2: raising money for Lao Friends Hospital for Children, run by Friends Without A Border. It ends at IRONMAN 70.3 Western Australia in Busselton on 6 December 2026. The total shown is US$126,395, as at 25 November 2026. The target is S$200,000 (about US$156,000).
+- Season 2: raising money for Lao Friends Hospital for Children, run by Friends Without A Border. The finish line was IRONMAN 70.3 Western Australia in Busselton on 6 December 2026. The total shown is US$135,000, as at 6 December 2026. Leave "In progress" beside it until the owner says the fundraiser has closed. The target is S$200,000 (about US$156,000).
 - The hospital facts follow Friends Without A Border's own site: the only provider of free healthcare for children in northern Laos, more than 52,000 children seen each year, 24 neonatal beds, and US$100 for a CT scan.
 - Facts appear in four places: the visible copy in index.html and about.html, the structured data (JSON-LD) in the head of index.html, llms.txt, and the share text in the `studs-config` block near the bottom of index.html.
 
@@ -60,19 +60,6 @@ public/                everything the site serves
 3. Change the same figure and date in llms.txt.
 
 This touches no script, so no hash refresh is needed.
-
-### After Busselton (6 December 2026)
-
-A scheduled task is set to do this on the evening of 6 December 2026. If it has not run, do it by hand, once the race has taken place. Put the lines that look ahead to the race into the past tense, then update the Season 2 total.
-
-- index.html, under the STUDS acronym: "The finish line is IRONMAN 70.3 Western Australia in Busselton…" becomes "The finish line was IRONMAN 70.3 Western Australia in Busselton…".
-- index.html, the page description, in two places (the `description` meta tag and the structured data): "Singapore men racing IRONMAN 70.3 Western Australia on 6 December 2026 for…" becomes "Singapore men who raced IRONMAN 70.3 Western Australia on 6 December 2026 for…".
-- index.html, the share message in `studs-config`: "is racing IRONMAN 70.3 Western Australia" becomes "raced IRONMAN 70.3 Western Australia".
-- about.html: "Many of us raced the Laguna Phuket Triathlon on 15 November, and IRONMAN 70.3 Western Australia in Busselton follows on 6 December 2026." becomes "Many of us raced the Laguna Phuket Triathlon on 15 November and IRONMAN 70.3 Western Australia in Busselton on 6 December 2026."
-- llms.txt, the Challenges line: "Laguna Phuket Triathlon on 15 November 2026 and IRONMAN 70.3 Western Australia in Busselton, Australia, on 6 December 2026, both raced".
-- Leave "In progress" beside the Season 2 total until the owner says the fundraiser has closed.
-
-None of these is a script, so no hash refresh is needed.
 
 ### Change the top photo or the link preview
 
