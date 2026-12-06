@@ -985,28 +985,46 @@ html.lenis { scroll-behavior: auto; }
   var donateSec = document.getElementById("donate"), words = $$(".donate-title .w");
   var causeSec = document.getElementById("cause"), s1Sec = $(".season1"), tones = $$(".tone");
 
+  /* The top photo: where its frame is, and the size and place the photo takes in it. The script draws the photo
+     from these numbers, so they are taken again whenever the frame moves (see followHero). */
+  function measureHero() {
+    var pinR = heroPin.getBoundingClientRect(), slotR = heroSlot.getBoundingClientRect();
+    var H0 = {
+      top: docTop(heroSec), travel: Math.max(1, heroSec.offsetHeight - heroPin.offsetHeight),
+      W: heroPin.clientWidth, H: heroPin.clientHeight,
+      sx: slotR.left - pinR.left, sy: slotR.top - pinR.top, sw: slotR.width, sh: slotR.height,
+      ol: heroSlot.offsetLeft, ot: heroSlot.offsetTop, ow: heroSlot.offsetWidth, oh: heroSlot.offsetHeight
+    };
+    /* Phones: where the headline climbs into the photo, the photo's foot fades to navy under it (see the hero CSS)
+       and the photo is held by its foot rather than its middle */
+    H0.fade = window.innerWidth < 960 && H0.sy + H0.sh - (heroBig.getBoundingClientRect().top - pinR.top) > 1;
+    H0.ay = H0.fade ? 1 : 0.64;
+    /* The photo keeps the size it has in its frame; scaling up for the full screen is a transform,
+       so the browser still sees the same photo at the same size */
+    H0.s0 = Math.max(H0.sw / IW, H0.sh / IH);
+    H0.x0 = H0.sx + (H0.sw - IW * H0.s0) * 0.5; H0.y0 = H0.sy + (H0.sh - IH * H0.s0) * H0.ay;
+    heroImg.style.width = (IW * H0.s0).toFixed(2) + "px"; heroImg.style.height = (IH * H0.s0).toFixed(2) + "px";
+    heroImg.style.left = H0.x0.toFixed(2) + "px"; heroImg.style.top = H0.y0.toFixed(2) + "px";
+    return H0;
+  }
+  /* Phones change the room they keep clear at the top of the screen (the safe area) as the browser's bars come and
+     go, without the window changing size. That moves the photo's frame, so the photo is measured again to follow
+     it. Otherwise the photo stays where it was first measured: a band of navy opens above it and the headline
+     ends up across the men. Returns true when the photo had to be measured again. */
+  function followHero() {
+    var h = G && G.hero;
+    if (!motion || !h) return false;
+    if (heroSlot.offsetTop === h.ot && heroSlot.offsetHeight === h.oh && heroSlot.offsetLeft === h.ol && heroSlot.offsetWidth === h.ow) return false;
+    G.hero = measureHero();
+    return true;
+  }
+
   function measure() {
     vw = window.innerWidth; vh = window.innerHeight;
     arrangeWalls();
     measureTint();
     var g = {};
-    var pinR = heroPin.getBoundingClientRect(), slotR = heroSlot.getBoundingClientRect();
-    g.hero = {
-      top: docTop(heroSec), travel: Math.max(1, heroSec.offsetHeight - heroPin.offsetHeight),
-      W: heroPin.clientWidth, H: heroPin.clientHeight,
-      sx: slotR.left - pinR.left, sy: slotR.top - pinR.top, sw: slotR.width, sh: slotR.height
-    };
-    /* The photo keeps the size it has in its frame; scaling up for the full screen is a transform,
-       so the browser still sees the same photo at the same size */
-    var H0 = g.hero;
-    /* Phones: where the headline climbs into the photo, the photo's foot fades to navy under it (see the hero CSS)
-       and the photo is held by its foot rather than its middle */
-    H0.fade = vw < 960 && H0.sy + H0.sh - (heroBig.getBoundingClientRect().top - pinR.top) > 1;
-    H0.ay = H0.fade ? 1 : 0.64;
-    H0.s0 = Math.max(H0.sw / IW, H0.sh / IH);
-    H0.x0 = H0.sx + (H0.sw - IW * H0.s0) * 0.5; H0.y0 = H0.sy + (H0.sh - IH * H0.s0) * H0.ay;
-    heroImg.style.width = (IW * H0.s0).toFixed(2) + "px"; heroImg.style.height = (IH * H0.s0).toFixed(2) + "px";
-    heroImg.style.left = H0.x0.toFixed(2) + "px"; heroImg.style.top = H0.y0.toFixed(2) + "px";
+    g.hero = measureHero();
     g.cause = { title: docTop(causeTitle), lede: docTop(causeLede), facts: facts.map(docTop), frame: docTop(causeFrame), frameH: causeFrame.offsetHeight };
     g.acro = { top: docTop(acroTitle), note: docTop(acroNote) };
     g.walls = walls.map(function (w) {
@@ -1210,6 +1228,7 @@ html.lenis { scroll-behavior: auto; }
     var target = window.pageYOffset;
     var d = target - vs;
     vs = Math.abs(d) < 0.3 ? target : vs + d * EASE;
+    followHero();
     render();
     /* Sticky donate follows the real scroll position, not the eased one */
     var gone = target > G.hero.top + 0.25 * G.hero.travel;
@@ -1292,8 +1311,9 @@ html.lenis { scroll-behavior: auto; }
   var lastW = window.innerWidth, lastH = window.innerHeight;
   function onResize() {
     var w = window.innerWidth, h = window.innerHeight;
-    /* Phones resize the window when the address bar slides away; the layout does not depend on that */
-    if (w === lastW && Math.abs(h - lastH) < 160) return;
+    /* Phones resize the window when the address bar slides away; the layout does not depend on that,
+       but the top photo's frame can move with the bars */
+    if (w === lastW && Math.abs(h - lastH) < 160) { if (followHero()) requestFrame(); return; }
     lastW = w; lastH = h;
     if (wanted() !== motion) { setMode(); return; }
     if (motion) { measure(); requestFrame(); } else { arrangeWalls(); retint(); }
@@ -1339,6 +1359,11 @@ html.lenis { scroll-behavior: auto; }
   window.addEventListener("scroll", requestFrame, { passive: true });
   window.addEventListener("resize", onResize);
   window.addEventListener("load", remeasure);
+  /* The top photo follows its frame as soon as the frame moves, without waiting for a scroll. The space above the
+     frame is padding, so the observer watches the border box. */
+  if (typeof window.ResizeObserver === "function") {
+    new window.ResizeObserver(function () { if (followHero()) render(); }).observe($(".hero-inner"), { box: "border-box" });
+  }
   /* Once the page has loaded, fetch the remaining photos quietly, top to bottom and three at a time, so they are
      ready before visitors scroll to them. Skipped when the visitor has asked to save data or is on a 2G connection. */
   window.addEventListener("load", function () {

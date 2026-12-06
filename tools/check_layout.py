@@ -7,6 +7,8 @@ with and without motion, then reports anything that looks broken:
   - text cut off at the edge of the screen
   - photos that fail to load, or that are cropped (people should always be whole)
   - on phones held upright: the top photo cut off at the sides or the foot, or the headline climbing too far into it
+  - on phones: the top photo left behind when the phone changes the room it keeps clear at the top of the screen
+    (Chrome only)
   - the Donate button not visible on the first screen
   - script errors
 
@@ -93,6 +95,14 @@ HERO_CHECK = r"""() => {
   if (-y / h > 0.315) out.push(`top photo cut off at the top: ${Math.round(-y / h * 100)}% gone, heads start at 33%`);
   return out;
 }"""
+# Phones change the room they keep clear at the top of the screen (the safe area) as the browser's bars come and go,
+# without resizing the window. With motion on the script draws the top photo, so the photo has to follow its frame.
+# Returns how far down the photo is drawn and how far down its frame is.
+INSET_CHECK = r"""() => {
+  const pin = document.querySelector('.hero-pin'), slot = document.querySelector('.hero-slot'), fig = document.querySelector('.hero-photo');
+  const m = /inset\(([-\d.]+)px/.exec(fig ? fig.style.clipPath : '');
+  return pin && slot && m ? [parseFloat(m[1]), slot.getBoundingClientRect().top - pin.getBoundingClientRect().top] : null;
+}"""
 FIRST_SCREEN = """() => { const a = document.querySelectorAll('.hero-actions .btn'); if (!a.length) return true;
   return a[a.length - 1].getBoundingClientRect().bottom <= innerHeight; }"""
 
@@ -104,6 +114,28 @@ def serve():
     httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{httpd.server_address[1]}/"
+
+async def in_frame(pg, wait):
+    """Where the top photo is drawn and where its frame is, once they agree or the wait (in ms) runs out."""
+    at = None
+    for _ in range(wait // 100):
+        at = await pg.evaluate(INSET_CHECK)
+        if not at or abs(at[0] - at[1]) <= 1.5: break
+        await pg.wait_for_timeout(100)
+    return at
+
+async def inset_check(ctx, pg):
+    """Back at the top of the page, give the phone a 62px top inset (an iPhone's) and take it away again."""
+    await pg.evaluate("scrollTo(0, 0)")
+    if not await in_frame(pg, 4000): return []   # the still page: the photo is laid out by the page itself
+    cdp = await ctx.new_cdp_session(pg); out = []
+    for top in (62, 0):
+        try: await cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": top}})
+        except Exception: return out   # a Chrome too old to pretend
+        at = await in_frame(pg, 1500)
+        if at and abs(at[0] - at[1]) > 1.5:
+            out.append(f"top photo left behind when the phone's top inset became {top}px: drawn {at[0]:.0f}px down, its frame is {at[1]:.0f}px down")
+    return out
 
 async def check(browser, base, page_name, w, h, phone, motion):
     opts = dict(viewport={"width": w, "height": h}, reduced_motion="no-preference" if motion else "reduce")
@@ -121,6 +153,7 @@ async def check(browser, base, page_name, w, h, phone, motion):
     await pg.wait_for_timeout(500)
     issues += await pg.evaluate(PHOTO_CHECK)
     if sideways > 0: issues.append(f"page scrolls sideways by {sideways}px")
+    if page_name == "index.html" and phone and motion and browser.browser_type.name == "chromium": issues += await inset_check(ctx, pg)
     await ctx.close()
     return sorted(set(issues + errors))
 
