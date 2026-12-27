@@ -19,6 +19,7 @@ STUDS (Support Through United Dad Strength) is a group of Singapore men who race
 - Design: navy `#0C1A33`, off-white `#F3F5F6` and green `#7DC242` as the accent, with mist `#A9B4C6` and slate `#4A5568` for quieter text. One typeface, Archivo, self-hosted. Strict grid, very large headlines, plenty of space. No drop shadows or frames on photos, no gradients, no stock images. The one gradient allowed is the fade under the top photo on phones, which the owner chose.
 - Sponsors in the footer: only Boomarang Bistro & Bar, Cupcke and Tsunami, as white logos. Don't add or remove sponsors without the owner.
 - Ask before adding anything that shows the owner's WhatsApp number. The "Join us" buttons were removed to keep it from being spammed. Only the About page's sponsorship button uses it now.
+- Never let most of the screen go empty as the page scrolls. The owner has turned down a navy screen with the heading stuck at the bottom. `tools/check_blank.py` fails any screen where one flat band of colour takes up more than half of it.
 - Ask the owner before publishing. The live site is shared publicly.
 
 ## Files
@@ -31,6 +32,7 @@ netlify/functions/instagram.mjs
                        serves /instagram.json, the latest Instagram posts for the "Follow along." strip (see below)
 tools/update_csp.py    refreshes the script hashes in public/_headers; run it after editing any script
 tools/check_layout.py  loads both pages at phone and desktop sizes and reports layout problems
+tools/check_blank.py   scrolls the main page with motion on and reports any screen that is more than half empty
 tools/photo.py         prepares a new wall photo (all four files) and prints the markup to paste
 tools/share_image.py   makes the link-preview image, the picture apps show when the address is shared
 public/                everything the site serves
@@ -47,19 +49,17 @@ public/                everything the site serves
 ## Facts on the pages (change them everywhere at once)
 
 - Season 1: US$114,454 raised for Caring for Cambodia.
-- Season 2: raising money for Lao Friends Hospital for Children, run by Friends Without A Border. The finish line was IRONMAN 70.3 Western Australia in Busselton on 6 December 2026. The total shown is US$135,000, as at 6 December 2026. Leave "In progress" beside it until the owner says the fundraiser has closed. The target is S$200,000 (about US$156,000).
+- Season 2: US$137,186 raised for Lao Friends Hospital for Children, run by Friends Without A Border, from 170 donations on GoFundMe. The finish line was IRONMAN 70.3 Western Australia in Busselton on 6 December 2026. The owner closed the season on 27 December 2026, so this total is final and has no "In progress" label. The target was S$200,000 (about US$156,000).
 - The hospital facts follow Friends Without A Border's own site: the only provider of free healthcare for children in northern Laos, more than 52,000 children seen each year, 24 neonatal beds, and US$100 for a CT scan.
 - Facts appear in four places: the visible copy in index.html and about.html, the structured data (JSON-LD) in the head of index.html, llms.txt, and the share text in the `studs-config` block near the bottom of index.html.
 
 ## Common jobs
 
-### Update the Season 2 total
+### The Season 2 total
 
-1. Copy the current total from the GoFundMe page.
-2. In index.html, find the comment `SEASON 2 TOTAL`. Change the figure and the "as at" date.
-3. Change the same figure and date in llms.txt.
+The total is final: the owner closed the season on 27 December 2026. GoFundMe still takes donations, so its own total may creep up; change the site's figure only if the owner asks. If he does, change it in four places: the comment `SEASON 2 TOTAL` in index.html and the figure under it, the structured data near the top of index.html, the 2026 entry on the About page, and llms.txt. None of these is a script, so no hash refresh is needed.
 
-This touches no script, so no hash refresh is needed.
+If the owner closes the GoFundMe page itself, the Donate buttons would lead nowhere: replace them (the hero, the floating button on phones, the donate section and the About page) with a thank-you, and ask him what the Share button should share instead.
 
 ### Change the top photo or the link preview
 
@@ -131,7 +131,7 @@ Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym,
 
 - Motion: every movement follows the scroll position and runs in one animation loop (the "Motion" part of the second script). Visitors who ask their device for reduced motion get the same page without movement. With JavaScript off, they get a plain layout. The page's background colour fades from one section to the next.
 - The top of the page on phones: a phone held upright shows the whole top photo. Its lower half fades into the navy page and the headline sits over the fade, so there is no hard edge under the picture. The CSS works everything out from the size of the screen (`--fit` and `--slot`, explained in the comment above those rules). The script only keeps the fade on the photo's lower edge while the photo opens out, and thins it away so the full-screen photo is clear. Short or sideways screens keep the plain layout: no fade, and the headline under a cropped photo. Desktop has the photo beside the headline, with no fade.
-- From the top photo to the STUDS acronym: the photo opens out to the full screen and fades to navy while it is pinned. The STUDS section starts at the foot of the first screen (`.motion .challenge`, a negative margin of the whole `--hero-travel`), so its letters come up through the photo as it fades. Until the photo has faded, the script keeps the letters invisible and the section see-through, so the photo stays whole behind it. Then the letters open into their words.
+- From the top photo to the STUDS acronym: the photo opens out to the full screen and fades to navy while it is pinned. The STUDS section starts at the foot of the first screen (`.motion .challenge`, a negative margin of the whole `--hero-travel`), and it stays see-through until the photo has faded, so the photo is whole behind it. The heading and the Busselton line (`.intro`) appear as the photo fades, with the letters centred on the screen, and hold still there while every letter opens into its word. Once the page has scrolled them up to that spot, they move with it as normal. While they wait, invisible, over the top photo, they take no taps (`pointer-events: none`), so the buttons under them still work.
 - Big type on wide screens: the layout stops getting wider at 1440px. Big type on desktop uses `calc(var(--vu) * N)`, where `--vu` is 1vw capped at 14.4px, so it stops growing at the same point. Never size big text in plain `vw`: on wide monitors it outgrows its column and runs into the next block. That bug has happened once already.
 - Photo walls (`.wall`): three `.wall-col` columns of `figure.wall-item`. The shape class on each figure sets the shape of its frame. On phones the script moves the third column's photos into the two columns shown (`arrangeWalls`). With motion on, the columns drift at different speeds and each photo opens from a slit.
 - Recovery drinks: two `.social-row` groups. Each figure carries `style="--a: …"` with its photo's width divided by its height, so every desktop row fills the width with each photo whole. On phones the rows turn into a two-column mosaic.
@@ -142,8 +142,9 @@ Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym,
 ## Checking a change
 
 1. Run `python3 tools/check_layout.py` (add `--all` to include Firefox and Safari's engine). It needs Playwright, and must end with "All clear." It checks the Instagram strip only if a sample `public/instagram.json` is present (see The Instagram strip).
-2. Look at both pages on a real phone if you can.
-3. If you changed a script, make sure tools/update_csp.py has run and the page still moves as you scroll.
+2. Run `python3 tools/check_blank.py` after any change to sizes, spacing or motion on the main page. It must also end with "All clear."
+3. Look at both pages on a real phone if you can.
+4. If you changed a script, make sure tools/update_csp.py has run and the page still moves as you scroll.
 
 ## Publishing
 
@@ -172,6 +173,7 @@ Sections in order: the hero ("Ordinary men."), the challenge (the STUDS acronym,
 - The link preview's caption names no upcoming race, so it does not go out of date.
 - On phones the foot of the top photo fades into the page, with the headline over it. The owner wanted the hard edge under the photo gone and chose the fade on 25 November 2026, over a version with the headline cut into the photo in two hard-edged colours. He knew it is a gradient and that it darkens people's legs. Keep it to this one place. Cutting the men out to stand in front of the letters was turned down, because it would mean editing the photo with an AI tool.
 - A phone held upright never crops the top photo at the sides. Before, tall phones cut off the people at each end, and small phones cut off heads and feet.
-- The owner asked on 30 November 2026 for less empty scrolling between the top photo and the STUDS letters. The letters now come up through the photo as it fades, instead of arriving from the foot of an empty navy screen.
+- The owner asked on 30 November 2026 for less empty scrolling between the top photo and the STUDS letters, and again on 27 December 2026, when a phone still showed a navy screen with the letters at the bottom. The heading now appears in the middle of the screen as the photo fades and holds there while it opens. The worst screen in that stretch went from 70% empty to 36%.
+- The owner closed Season 2 on 27 December 2026 ("close the book"). The total is final and the "In progress" label is gone. GoFundMe still took donations, so the Donate and Share buttons stayed.
 - The Instagram strip sits after the donate section, so it never comes between the totals and the ask. It uses Behold's free plan through the function, so the site needs no Instagram login or Meta developer app, and shows nothing when the feed is missing.
 - The child mortality figure is Friends Without A Border's: 1 in 25 children in rural Laos die before turning five. It replaced UNICEF's 1 in 34, so the site agrees with the hospital's own site and the GoFundMe page.

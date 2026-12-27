@@ -62,7 +62,7 @@
    "sameAs": [
     "https://www.instagram.com/studs_hq/"
    ],
-   "description": "A group of Singapore men who take on endurance races to raise money for charity. In 2025 they raised US$114,454 for Caring for Cambodia. Now they are raising money for Lao Friends Hospital for Children.",
+   "description": "A group of Singapore men who take on endurance races to raise money for charity. In 2025 they raised US$114,454 for Caring for Cambodia. In 2026 they raised US$137,186 for Lao Friends Hospital for Children.",
    "sport": "Triathlon",
    "foundingDate": "2025",
    "location": {
@@ -433,7 +433,6 @@ p { text-wrap: pretty; }
 .season1 { padding-block: 56px 72px; overflow-x: hidden; overflow-x: clip; }
 .tallies { display: grid; gap: 44px; }
 .s1-label { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; font-weight: 700; }
-.live { padding: 3px 9px 4px; border-radius: 4px; background: var(--navy); color: var(--paper); font-size: .8125rem; font-weight: 700; line-height: 1.2; }
 .s1-figure { margin-top: 6px; font-weight: 900; font-size: clamp(2.5rem, 13.5vw, 8rem); line-height: .9; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .s1-text { margin-top: 10px; font-size: 1.1875rem; max-width: 26em; }
 @media (min-width: 960px) {
@@ -561,8 +560,9 @@ p { text-wrap: pretty; }
 .motion .hero-copy { position: relative; z-index: 2; }
 .motion .hero-wash { display: block; position: absolute; z-index: 3; inset: 0; background: var(--navy); opacity: 0; pointer-events: none; }
 .motion .challenge { position: relative; z-index: 2; margin-top: calc(var(--hero-travel) * -1); }
-@media (min-width: 960px) {
-}
+/* The STUDS heading and its Busselton line wait, invisible, in the middle of the screen while the photo
+   opens, so they must never catch a tap meant for the buttons under them */
+.motion .intro { pointer-events: none; }
 
 /* Social: the mosaic stays put; each photo opens as it arrives and settles at full size,
    while the two headline words slide past each other */
@@ -740,11 +740,11 @@ html.lenis { scroll-behavior: auto; }
         <p class="s1-figure">US$114,454</p>
         <p class="s1-text">raised for Caring for Cambodia</p>
       </div>
-      <!-- SEASON 2 TOTAL: copy the figure from GoFundMe and update the date. -->
+      <!-- SEASON 2 TOTAL: final. The owner closed the season on 27 December 2026 with US$137,186 on GoFundMe. -->
       <div class="tally">
-        <h3 class="s1-label">Season 2 <span class="live">In progress</span></h3>
-        <p class="s1-figure">US$135,000</p>
-        <p class="s1-text">raised so far for Lao Friends Hospital for Children, as at 6 December 2026</p>
+        <h3 class="s1-label">Season 2</h3>
+        <p class="s1-figure">US$137,186</p>
+        <p class="s1-text">raised for Lao Friends Hospital for Children</p>
       </div>
     </div>
   </section>
@@ -954,8 +954,8 @@ html.lenis { scroll-behavior: auto; }
   var causeTitle = $(".cause-title"), causeLede = $(".cause-lede"), facts = $$(".fact");
   var causeFrame = $(".cause-photo"), causeImg = causeFrame.querySelector("img");
 
-  var challengeSec = document.getElementById("challenge");
-  var challengeSec = document.getElementById("challenge"), acroTitle = $(".acro"), acroRest = $$(".acro-rest"), acroNote = $(".acro-note");
+  var challengeSec = document.getElementById("challenge"), acroTitle = $(".acro"), acroIntro = acroTitle.parentNode,
+      acroRest = $$(".acro-rest"), acroNote = $(".acro-note");
   var cols = $$(".wall-col"), COL_SPEED = [0.3, -0.16, 0.46];
   var walls = $$(".wall").map(function (w) {
     return { el: w, cols: $$(".wall-col", w), items: $$(".wall-item", w).map(function (it) { return { el: it, home: it.parentNode }; }) };
@@ -1008,7 +1008,7 @@ html.lenis { scroll-behavior: auto; }
     heroImg.style.width = (IW * H0.s0).toFixed(2) + "px"; heroImg.style.height = (IH * H0.s0).toFixed(2) + "px";
     heroImg.style.left = H0.x0.toFixed(2) + "px"; heroImg.style.top = H0.y0.toFixed(2) + "px";
     g.cause = { title: docTop(causeTitle), lede: docTop(causeLede), facts: facts.map(docTop), frame: docTop(causeFrame), frameH: causeFrame.offsetHeight };
-    g.acro = { top: docTop(acroTitle), note: docTop(acroNote) };
+    g.acro = { top: docTop(acroTitle), intro: docTop(acroIntro), introH: acroIntro.offsetHeight, acroH: acroTitle.offsetHeight };
     g.walls = walls.map(function (w) {
       var W = { top: docTop(w.el), h: w.el.offsetHeight, cols: [] };
       w.cols.forEach(function (col, i) {
@@ -1102,11 +1102,11 @@ html.lenis { scroll-behavior: auto; }
       put(heroActions, "visibility", q >= 1 ? "hidden" : "visible");
       put(heroWash, "opacity", smooth(clamp01((p - 0.4) / 0.28)).toFixed(3));
     }
-    /* The STUDS letters come up through the photo as it fades to navy, and their section stays see-through
-       until then, so the photo is whole behind it. This runs on every frame, so a fast flick past the top
-       never leaves the letters invisible. */
+    /* The STUDS heading appears in the middle of the screen as the photo fades to navy, and its section
+       stays see-through until then, so the photo is whole behind it. This runs on every frame, so a fast
+       flick past the top never leaves the heading invisible. */
     var hp = (s - H.top) / H.travel;
-    put(acroTitle, "opacity", smooth(clamp01((hp - 0.48) / 0.22)).toFixed(3));
+    put(acroIntro, "opacity", smooth(clamp01((hp - 0.56) / 0.16)).toFixed(3));
     put(challengeSec, "backgroundColor", hp < 0.7 ? "transparent" : "");
 
     /* Hospital: the heading sharpens into view, facts slide in, the photo opens and settles.
@@ -1126,17 +1126,20 @@ html.lenis { scroll-behavior: auto; }
       put(causeImg, "transform", "scale(" + (1 + 0.16 * (1 - qp)).toFixed(4) + ")");
     }
 
-    /* Acronym: as the heading arrives, every letter opens into its word at once,
-       then the line about Busselton comes into focus. No upper limit, so a fast flick past
-       the section still leaves the words open. */
+    /* Acronym: the heading and its note hold still in the middle of the screen while every letter opens
+       into its word, then the line about Busselton comes into focus. Once the page has scrolled them up to
+       that place they move with it as normal, so the screen is never empty between the photo and the words.
+       No upper limit, so a fast flick past the section still leaves the words open. */
     var A = G.acro;
     if (s + vh > A.top - 100) {
-      var ew = easeInOut(clamp01((s + vh * 0.7 - A.top) / (vh * 0.35)));
+      var holdY = Math.max(vh * 0.1, Math.min((vh - A.acroH) / 2, vh - A.introH - 24));   // letters centred, note still on screen
+      tf(acroIntro, 0, Math.min(0, holdY - (A.intro - s)));
+      var ew = easeInOut(clamp01((s - H.top - 0.74 * H.travel) / (vh * 0.35)));
       acroRest.forEach(function (rest) {
         put(rest, "clipPath", ew >= 1 ? "none" : "inset(-0.2em " + ((1 - ew) * 100).toFixed(2) + "% -0.2em 0)");
         put(rest.firstElementChild, "transform", "translate3d(" + (-(1 - ew) * 100).toFixed(2) + "%,0,0)");
       });
-      fadeIn(acroNote, clamp01((s + vh * 0.85 - A.note) / (vh * 0.3)), 28, 10);
+      fadeIn(acroNote, clamp01((ew - 0.5) / 0.5), 28, 10);
     }
 
     /* Training and racing photos: columns drift at different speeds; each photo opens from a slit */

@@ -30,8 +30,8 @@ PUBLISH
   The address is https://studs.sg (www.studs.sg and studs-sg.netlify.app reach the same site).
 
 EVERYDAY EDITS
-  Season 2 total   In public/index.html find the comment SEASON 2 TOTAL. Change the figure and the
-                   date. Change llms.txt to match.
+  Season 2 total   Final: US$137,186, closed on 27 December 2026. Change it only if the owner asks
+                   (see AGENTS.md for the four places it appears).
   Copy             Plain text inside each <section> of index.html and about.html.
   Photos           Real photos only, never AI images. Nobody may be cropped out: each photo's frame
                    has the same shape as the file. tools/photo.py prepares a new photo in all four
@@ -45,6 +45,10 @@ INSTAGRAM
   turns the account into a feed; netlify/functions/instagram.mjs fetches it once an hour and the page
   shows the posts. The feed address goes in FEED at the top of that file. With no address the strip
   stays hidden. Full steps in AGENTS.md.
+
+CHECKS
+  tools/check_layout.py looks for layout problems; tools/check_blank.py makes sure no screen
+  is more than half empty as the page scrolls. Both must end with "All clear."
 
 SECURITY
   The page loads no trackers, ads, cookies or third-party scripts. The only outside files are the
